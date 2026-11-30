@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="g" cx="30%" cy="20%" r="90%">
+      <stop offset="0%" stop-color="#178a76"/>
+      <stop offset="55%" stop-color="#0F6B5C"/>
+      <stop offset="100%" stop-color="#0B4A40"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <g transform="translate(66,142) scale(0.70)">
+    <path d="M512 580 C424 522 340 508 296 516 L296 316 C340 308 424 322 512 380 Z" fill="#0F6B5C"/>
+    <path d="M512 580 C600 522 684 508 728 516 L728 316 C684 308 600 322 512 380 Z" fill="#0B4A40"/>
+    <path d="M494 386 L530 386 L530 520 L512 500 L494 520 Z" fill="#C9A227"/>
+    <path d="M330 380 C390 372 450 384 492 412" fill="none" stroke="#FFFFFF" stroke-width="7" opacity="0.45"/>
+    <path d="M330 425 C390 417 450 429 492 457" fill="none" stroke="#FFFFFF" stroke-width="7" opacity="0.45"/>
+    <path d="M694 380 C634 372 574 384 532 412" fill="none" stroke="#FFFFFF" stroke-width="7" opacity="0.3"/>
+    <path d="M694 425 C634 417 574 429 532 457" fill="none" stroke="#FFFFFF" stroke-width="7" opacity="0.3"/>
+  </g>
+</svg>
