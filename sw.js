@@ -1,9 +1,13 @@
 /* رِباط — service worker: يفتح بسرعة ويشتغل بدون نت */
-const CACHE = "ribat-v3";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./privacy.html"];
+const CACHE = "ribat-v4";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./privacy.html"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {
