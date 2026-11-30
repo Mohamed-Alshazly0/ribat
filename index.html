@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>رِباط</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0F6B5C">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='250 280 524 340'%3E%3Cpath d='M512 580 C424 522 340 508 296 516 L296 316 C340 308 424 322 512 380 Z' fill='%230F6B5C'/%3E%3Cpath d='M512 580 C600 522 684 508 728 516 L728 316 C684 308 600 322 512 380 Z' fill='%230B4A40'/%3E%3Cpath d='M494 386 L530 386 L530 520 L512 500 L494 520 Z' fill='%23C9A227'/%3E%3C/svg%3E">
 <style>
 
@@ -525,7 +529,7 @@ function cloudAfterAuth(me,role,name){
   s.user_id=me.id; s.email=me.email||s.email||"";
   var u=localUserFromCloud(me,role,name);
   s.local_id=u.id; setAuthSess(s);
-  return ensureProfile().then(function(){ afterCloudAuth(); return u; });
+  return ensureProfile().then(function(){ afterCloudAuth(); return loadAdminFlags(); }).then(function(){ return u; });
 }
 function cloudAuthEnter(email,pass,role){
   return cloudSignIn(email,pass).then(function(s){
@@ -568,9 +572,53 @@ function afterCloudAuth(){
     try{localStorage.setItem(DB_KEY,JSON.stringify(DB));}catch(e){}
   }
 }
+/* ---------- أدمن (الصلاحية على السيرفر في admin_emails + is_admin) ---------- */
+var IS_ADMIN=false, ADMIN_LIST=null;
+async function rpc(fn,args){
+  var r=await sb("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})});
+  var t=await r.text();
+  if(!r.ok)throw new Error(t||("rpc "+fn+" failed"));
+  try{return t?JSON.parse(t):null;}catch(e){return t;}
+}
+async function loadAdminFlags(){
+  IS_ADMIN=false; ADMIN_LIST=null;
+  if(!syncOn())return;
+  try{ IS_ADMIN=(await rpc("is_admin",{}))===true; }catch(e){ IS_ADMIN=false; }
+  html+='<div class="card flat hidden" id="installCard"><div class="row"><strong class="grow">ثبّت رِباط على موبايلك</strong>'
+    +'<button type="button" class="btn small" id="installBtn">تثبيت التطبيق</button></div>'
+    +'<p class="small muted">يفتح زي أي تطبيق من غير شريط المتصفح.</p></div>';
+  if(IS_ADMIN){
+    try{
+      var rows=await (await sb("/rest/v1/profiles?select=role&id=eq."+encodeURIComponent((authSess()||{}).user_id||""))).json();
+      var role=rows&&rows[0]&&rows[0].role, u=currentUser();
+      if(role&&u&&u.role!==role){ u.role=role; saveDB(); }
+    }catch(e){}
+  }
+}
+async function adminSetRole(role){
+  try{
+    await rpc("set_my_role",{p_role:role});
+    var u=currentUser(); if(u){u.role=role; saveDB();}
+    toast(role==="sheikh"?"بقيت شيخ":"بقيت طالب");
+    view=(role==="sheikh"?"circles":"today"); showApp(); window.scrollTo(0,0);
+  }catch(e){ toast("مش قادر أغيّر الدور"); }
+}
+async function adminLoadCircles(){
+  try{ ADMIN_LIST=await rpc("admin_circles",{}); }catch(e){ ADMIN_LIST=[]; }
+  var box=document.getElementById("adminCircles");
+  if(box){
+    var arr=ADMIN_LIST||[];
+    box.innerHTML=arr.length?arr.map(function(c){
+      return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow small">'+esc(c.name)+' · '+(c.sheikh_name?esc(c.sheikh_name):"بدون شيخ")+'</span>'
+        +'<span class="codebox" style="font-size:15px;padding:2px 8px">'+esc(c.code)+'</span>'
+        +'<span class="small muted">'+toAr(c.members)+' طالب</span></div>';
+    }).join(""):'<p class="small muted">مفيش حلقات لسه.</p>';
+  }
+}
+
 async function ensureProfile(){
   var s=authSess(), u=currentUser(); if(!s||!u)return;
-  var body={id:s.user_id,local_id:u.id,name:u.name||"",email:u.email||""};
+  var body={id:s.user_id,local_id:u.id,name:u.name||"",email:u.email||"",role:u.role||"student"};
   await sb("/rest/v1/profiles?on_conflict=id",{method:"POST",
     headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([body])});
 }
@@ -581,8 +629,8 @@ var SYNC_DEFS=[
   { t:"profiles", arr:"users", conflict:"id", push:true,
     rowKey:function(r){return r.local_id;}, localKey:function(u){return u.id;},
     toRow:function(u){ var s=authSess(); if(!s||!s.user_id)return null;
-      return {id:s.user_id,local_id:u.id,name:u.name||"",email:u.email||""}; },
-    fromRow:function(r){ return {id:r.local_id,name:r.name||"",email:r.email||""}; },
+      return {id:s.user_id,local_id:u.id,name:u.name||"",email:u.email||"",role:u.role||"student"}; },
+    fromRow:function(r){ return {id:r.local_id,name:r.name||"",email:r.email||"",role:r.role||"student"}; },
     newRec:function(r){ return {id:r.id,name:r.name,email:r.email,pass:"",role:"student",alias:"",useAlias:false}; },
     writable:function(u){ return u.id===myLocalId(); } },
 
@@ -1011,7 +1059,7 @@ function renderMain(){
     else if(view==="circle")el.innerHTML=viewCircle(u);
     else el.innerHTML=viewSettings(u);
   }
-  bindMain(u);
+  bindMain(u); wireInstall();
 }
 
 /* ================= مكونات مشتركة ================= */
@@ -1427,6 +1475,14 @@ function viewSettings(u){
       +'<label for="joinCode2">كود الحلقة</label><input type="text" id="joinCode2" placeholder="FIQH01" style="direction:ltr;text-align:right">'
       +'<div class="err" id="joinErr2"></div><button type="button" class="btn small" id="joinBtn2">انضمام</button></div>';
   }
+  if(IS_ADMIN){
+    html+='<div class="card flat"><h3 style="margin-top:0">أدمن</h3>'
+      +'<p class="small muted">دورك الحالي: <strong>'+(u.role==="sheikh"?"شيخ":"طالب")+'</strong></p>'
+      +'<div class="row"><button type="button" class="btn small grow '+(u.role==="student"?"":"secondary")+'" data-setrole="student">خليك طالب</button>'
+      +'<button type="button" class="btn small grow '+(u.role==="sheikh"?"":"secondary")+'" data-setrole="sheikh">خليك شيخ</button></div>'
+      +'<hr class="divider"><div class="row"><strong class="grow small">كل الحلقات</strong><button type="button" class="btn small secondary" data-allcircles="1">تحميل</button></div>'
+      +'<div id="adminCircles"><p class="small muted">اضغط «تحميل» تعرض كل حلقات التطبيق.</p></div></div>';
+  }
   html+='<button type="button" class="btn danger" id="logoutBtn">تسجيل الخروج</button>';
   return html;
 }
@@ -1574,6 +1630,12 @@ function bindMain(u){
       saveDB(); renderMain();
     });
   });
+  el.querySelectorAll("[data-setrole]").forEach(function(b){
+    b.addEventListener("click",function(){ adminSetRole(b.getAttribute("data-setrole")); });
+  });
+  el.querySelectorAll("[data-allcircles]").forEach(function(b){
+    b.addEventListener("click",function(){ adminLoadCircles(); });
+  });
   var sOut=document.getElementById("cloudOut");
   if(sOut)sOut.addEventListener("click",function(){ setAuthSess(null); syncState="off"; toast("خرجت من الحساب السحابي — البيانات فضلت على الجهاز"); renderMain(); });
 }
@@ -1652,10 +1714,38 @@ function wireAuth(){
   document.getElementById("authThemeBtn").addEventListener("click",toggleTheme);
 }
 
+/* ================= تثبيت التطبيق (PWA) ================= */
+var deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault(); deferredPrompt=e;
+  var c=document.getElementById("installCard");
+  if(c)c.classList.remove("hidden");
+});
+window.addEventListener("appinstalled",function(){
+  deferredPrompt=null; var c=document.getElementById("installCard"); if(c)c.classList.add("hidden");
+  toast("اتثبّت رِباط على جهازك ✓");
+});
+function wireInstall(){
+  var b=document.getElementById("installBtn"); var c=document.getElementById("installCard");
+  if(!b||!c)return;
+  b.addEventListener("click",function(){
+    if(!deferredPrompt){ toast("التثبيت مش متاح دلوقتي — افتح الموقع من كروم على أندرويد"); return; }
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(r){
+      if(r&&r.outcome==="accepted") toast("بيتثبّت…");
+      deferredPrompt=null;
+    });
+  });
+  if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)c.classList.add("hidden");
+}
+
 /* ================= بدء التشغيل ================= */
+if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){
+  window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}
 loadDB();
 var googleReturn=handleGoogleReturn();
-if(!googleReturn&&syncOn()){ syncTick().then(function(){ updateSyncStatus(); }); }
+if(!googleReturn&&syncOn()){ syncTick().then(function(){ updateSyncStatus(); }).then(function(){ return loadAdminFlags(); }).then(function(){ showApp(); }); }
 setInterval(function(){ if(syncOn()&&!document.hidden) syncTick(); },45000);
 document.addEventListener("visibilitychange",function(){ if(!document.hidden&&syncOn())syncTick(); });
 initTheme();
