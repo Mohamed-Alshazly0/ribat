@@ -583,9 +583,6 @@ async function loadAdminFlags(){
   IS_ADMIN=false; ADMIN_LIST=null;
   if(!syncOn())return;
   try{ IS_ADMIN=(await rpc("is_admin",{}))===true; }catch(e){ IS_ADMIN=false; }
-  html+='<div class="card flat hidden" id="installCard"><div class="row"><strong class="grow">ثبّت رِباط على موبايلك</strong>'
-    +'<button type="button" class="btn small" id="installBtn">تثبيت التطبيق</button></div>'
-    +'<p class="small muted">يفتح زي أي تطبيق من غير شريط المتصفح.</p></div>';
   if(IS_ADMIN){
     try{
       var rows=await (await sb("/rest/v1/profiles?select=role&id=eq."+encodeURIComponent((authSess()||{}).user_id||""))).json();
@@ -1460,6 +1457,9 @@ function viewSettings(u){
     +'<div class="switchrow"><div><strong>الوضع الليلي</strong></div>'
     +'<button type="button" class="btn small secondary" id="themeToggle2">تبديل</button></div>'
     +cloudRow()+'</div>';
+  html+='<div class="card flat hidden" id="installCard"><div class="row"><strong class="grow">ثبّت رِباط على موبايلك</strong>'
+    +'<button type="button" class="btn small" id="installBtn">تثبيت التطبيق</button></div>'
+    +'<p class="small muted">يفتح زي أي تطبيق من غير شريط المتصفح.</p></div>';
   if(u.role==="student"){
     html+='<div class="card flat"><h3 style="margin-top:0">وضع الإجازة (إيقاف مؤقت)</h3>'
       +'';
@@ -1753,4 +1753,4 @@ wireAuth();
 showApp();
 </script>
 </body>
-</html>
+    </html>
