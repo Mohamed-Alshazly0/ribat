@@ -1427,13 +1427,6 @@ function viewSettings(u){
       +'<label for="joinCode2">كود الحلقة</label><input type="text" id="joinCode2" placeholder="FIQH01" style="direction:ltr;text-align:right">'
       +'<div class="err" id="joinErr2"></div><button type="button" class="btn small" id="joinBtn2">انضمام</button></div>';
   }
-  html+='<div class="card flat"><h3 style="margin-top:0">النسخة المستقلة — تنزيل وبيانات</h3>'
-    +'<div class="row"><button type="button" class="btn small grow" id="dlBtn">تنزيل الملف (HTML)</button>'
-    +'<button type="button" class="btn small secondary grow" id="expBtn">تصدير البيانات (JSON)</button></div>'
-    +'<div class="row" style="margin-top:8px"><button type="button" class="btn small secondary grow" id="impBtn">استيراد بيانات (JSON)</button><button type="button" class="btn small secondary grow" id="resetBtn">إعادة البيانات التجريبية</button></div>'
-    +'<input type="file" id="impFile" accept="application/json,.json" style="display:none">'
-    +'<p class="small muted">رِباط — نسخة ٢٫١</p></div>';
-  var sess=authSess();
   html+='<button type="button" class="btn danger" id="logoutBtn">تسجيل الخروج</button>';
   return html;
 }
@@ -1581,44 +1574,8 @@ function bindMain(u){
       saveDB(); renderMain();
     });
   });
-  var dl=document.getElementById("dlBtn");
-  if(dl)dl.addEventListener("click",function(){
-    var html="<!doctype html>\n"+document.documentElement.outerHTML;
-    var blob=new Blob([html],{type:"text/html;charset=utf-8"});
-    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ribat-standalone.html";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-    toast("بيتنزّل ملف ribat-standalone.html — ابعته للطالب يفتحه على موبايله");
-  });
-  var ex=document.getElementById("expBtn");
-  if(ex)ex.addEventListener("click",function(){
-    var blob=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});
-    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ribat-data.json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-  });
-  var imp=document.getElementById("impBtn"), impf=document.getElementById("impFile");
-  if(imp&&impf){
-    imp.addEventListener("click",function(){impf.click();});
-    impf.addEventListener("change",function(){
-      var f=impf.files&&impf.files[0]; if(!f)return;
-      var rd=new FileReader();
-      rd.onload=function(){
-        try{
-          var d=JSON.parse(rd.result);
-          if(!d||!d.users||!d.tasks||!d.completions)throw new Error("bad");
-          DB=d; saveDB(); toast("اتستوردت البيانات ✓"); renderMain();
-        }catch(e){ toast("الملف ده مش نسخة بيانات رِباط صالحة"); }
-      };
-      rd.readAsText(f); impf.value="";
-    });
-  }
   var sOut=document.getElementById("cloudOut");
   if(sOut)sOut.addEventListener("click",function(){ setAuthSess(null); syncState="off"; toast("خرجت من الحساب السحابي — البيانات فضلت على الجهاز"); renderMain(); });
-  var rs=document.getElementById("resetBtn");
-  if(rs)rs.addEventListener("click",function(){
-    DB=seedDB(); saveDB(); toast("رجعت البيانات التجريبية زي أول تشغيل"); renderMain();
-  });
 }
 
 /* ================= الدخول والتسجيل ================= */
